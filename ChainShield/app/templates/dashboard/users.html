@@ -44,7 +44,7 @@
     <form method="post" action="{{ url_for('main.create_user') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="mb-2"><label class="form-label">Full name</label><input name="name" class="form-control form-control-sm" required></div>
-      <div class="mb-2"><label class="form-label">Email</label><input type="email" name="email" class="form-control form-control-sm" required></div>
+      <div class="mb-2"><label class="form-label">E-mail</label><input type="email" name="email" class="form-control form-control-sm" required></div>
       <div class="mb-2"><label class="form-label">Phone</label><input name="phone" class="form-control form-control-sm"></div>
       <div class="mb-2"><label class="form-label">Role</label>
         <select name="role" class="form-select form-select-sm">{% for role in roles %}<option value="{{ role }}" {% if role == 'manager' %}selected{% endif %}>{{ role }}</option>{% endfor %}</select></div>
