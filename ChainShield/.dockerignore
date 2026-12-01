@@ -1,6 +1,10 @@
 # Keep the Docker build context small and free of host-only files.
 .venv/
 .venv_test/
+__pycache__
+instance/*.db
+.env
+tests
 venv/
 env/
 __pycache__/
