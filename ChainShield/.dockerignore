@@ -1,21 +1,28 @@
 # Keep the Docker build context small and free of host-only files.
+# Secrets and data come in at runtime (env_file + volume), never baked into the image.
+
+# Python virtual environments
 .venv/
 .venv_test/
-__pycache__
-instance/*.db
-.env
-tests
 venv/
 env/
-__pycache__/
+
+# Python cache files (in every folder)
 **/__pycache__/
-*.pyc
+**/*.pyc
+
+# Secrets
+.env
+.env.*
+
+# Local database and logs
+instance/*.db
+instance/*.db-journal
+*.log
+
+# Not needed to run the app
+tests/
 .git/
 .gitignore
 .idea/
 .vscode/
-*.log
-# Secrets and data come in at runtime (env_file + volume), never baked into the image.
-.env
-instance/*.db
-instance/*.db-journal
