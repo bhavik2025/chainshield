@@ -42,8 +42,6 @@ Composite score thresholds:
 - **Admin Panel** — Full user management, logistics hub configuration, cargo type management, and activity audit log
 - **Demo Mode** — One-click "Trigger Demo Disruption" simulates a Port Strike at Rotterdam
 
----
-
 ## Tech Stack
 
 | Layer | Technology |
@@ -108,8 +106,6 @@ App live at **http://localhost:5173**
 | Pilot (Field) | pilot@chainshield.com | demo1234 |
 | Driver (Field) | driver@chainshield.com | demo1234 |
 | Loco Pilot (Field) | loco@chainshield.com | demo1234 |
-
----
 
 ## Demo Walkthrough
 
@@ -182,8 +178,6 @@ Solution Challenge/
 3. Set env vars: `GEMINI_API_KEY`, `OPENWEATHER_API_KEY`, `CORS_ORIGINS`
 4. Deploy
 
----
-
 ## Architecture
 
 ```
@@ -212,7 +206,5 @@ Solution Challenge/
 │  (live weather) │        │  (real-time sync)  │
 └─────────────────┘        └──────────────────┘
 ```
-
----
 
 *Built for Google Solution Challenge 2026 — Smart Supply Chains Track*
