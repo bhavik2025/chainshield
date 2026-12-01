@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, abort, j
 from flask_login import login_required, current_user
 
 from app.extensions import db, socketio
-from app.forms import ShipmentForm, StatusUpdateForm
+from app.forms import ShipmentForm, StatusUpdateForm, MODE_OPERATOR_ROLE, ROLE_LABELS
 from app.models import Shipment, Hub, CargoType, User, Disruption, ActivityLog
 from app.services.risk_engine import scan_shipment, hub_for_city, _alert
 from app.services.sea_route import route_path, split_at, is_port
@@ -44,8 +44,25 @@ def _populate_choices(form):
     form.cargo_type_id.choices = [(c.id, c.name) for c in CargoType.query.order_by(CargoType.name)]
     operators = User.query.filter(User.role.in_(FIELD_OPERATOR_ROLES)).order_by(User.name).all()
     form.assigned_operator_id.choices = [(0, "— Unassigned —")] + [
-        (u.id, f"{u.name} ({u.role})") for u in operators
+        (u.id, f"{u.name} ({ROLE_LABELS.get(u.role, u.role)})") for u in operators
     ]
+    form.operator_roles = {u.id: u.role for u in operators}  # used by the page to filter the list by mode
+
+
+def _operator_ok(form):
+    """The assigned operator must match the transport mode (Road = driver, Rail = loco pilot, ...)."""
+    op_id = form.assigned_operator_id.data
+    if not op_id:
+        return True
+    user = db.session.get(User, op_id)
+    needed = MODE_OPERATOR_ROLE.get(form.transport_mode.data)
+    if user is None or user.role != needed:
+        have = ROLE_LABELS.get(user.role, user.role) if user else "not a field operator"
+        form.assigned_operator_id.errors.append(
+            f"{form.transport_mode.data} shipments need a {ROLE_LABELS.get(needed, needed)}; "
+            f"{user.name if user else 'this user'} is a {have}.")
+        return False
+    return True
 
 
 def _next_tracking_no():
@@ -105,7 +122,7 @@ def index():
 def create():
     form = ShipmentForm()
     _populate_choices(form)
-    if form.validate_on_submit() and _sea_ok(form):
+    if form.validate_on_submit() and _sea_ok(form) and _operator_ok(form):
         tracking_no = (form.tracking_no.data or "").strip().upper() or _next_tracking_no()
         if Shipment.query.filter_by(tracking_no=tracking_no).first():
             form.tracking_no.errors.append("That tracking number already exists.")
@@ -154,7 +171,7 @@ def edit(shipment_id):
     _populate_choices(form)
     if not form.is_submitted():
         form.assigned_operator_id.data = shipment.assigned_operator_id or 0
-    if form.validate_on_submit() and _sea_ok(form):
+    if form.validate_on_submit() and _sea_ok(form) and _operator_ok(form):
         new_no = (form.tracking_no.data or "").strip().upper() or shipment.tracking_no
         clash = Shipment.query.filter(Shipment.tracking_no == new_no, Shipment.id != shipment.id).first()
         if clash:

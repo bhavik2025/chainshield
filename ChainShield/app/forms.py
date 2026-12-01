@@ -5,6 +5,9 @@ from wtforms.validators import DataRequired, Length, NumberRange, Optional
 
 TRANSPORT_MODES = ["Road", "Rail", "Sea", "Air"]
 SHIPMENT_STATUSES = ["In-transit", "Delayed", "On-hold", "Delivered"]
+# Who may run a shipment of each mode: a driver drives a truck, a loco pilot a train, a captain a ship, a pilot a plane.
+MODE_OPERATOR_ROLE = {"Road": "driver", "Rail": "loco_pilot", "Sea": "captain", "Air": "pilot"}
+ROLE_LABELS = {"driver": "Driver", "loco_pilot": "Loco Pilot", "captain": "Captain", "pilot": "Pilot"}
 
 
 class ShipmentForm(FlaskForm):
@@ -17,7 +20,9 @@ class ShipmentForm(FlaskForm):
     cargo_type_id = SelectField("Cargo type", coerce=int, validators=[DataRequired()])
     cargo_value = FloatField("Cargo value (₹)", validators=[Optional(), NumberRange(min=0)], default=0)
     status = SelectField("Status", choices=SHIPMENT_STATUSES, default="In-transit")
-    assigned_operator_id = SelectField("Assigned operator", coerce=int)
+    assigned_operator_id = SelectField("Assigned operator", coerce=int,
+                                       description="Only operators for the chosen mode are listed: Road = Driver, "
+                                                   "Rail = Loco Pilot, Sea = Captain, Air = Pilot.")
     current_lat = FloatField("Current latitude", validators=[Optional(), NumberRange(min=-90, max=90)],
                              description="Leave blank to start at the origin hub.")
     current_lng = FloatField("Current longitude", validators=[Optional(), NumberRange(min=-180, max=180)])

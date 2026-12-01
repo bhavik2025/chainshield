@@ -63,3 +63,25 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}
+<script>
+// Show only the operators who can run the chosen mode: Road = Driver, Rail = Loco Pilot, Sea = Captain, Air = Pilot.
+(function () {
+  const ROLE_FOR_MODE = {{ {"Road": "driver", "Rail": "loco_pilot", "Sea": "captain", "Air": "pilot"} | tojson }};
+  const ROLES = {{ (form.operator_roles or {}) | tojson }};
+  const mode = document.getElementById("transport_mode");
+  const op = document.getElementById("assigned_operator_id");
+  if (!mode || !op) return;
+  function filter() {
+    const need = ROLE_FOR_MODE[mode.value];
+    for (const o of op.options) {
+      const ok = o.value === "0" || ROLES[o.value] === need;
+      o.hidden = !ok; o.disabled = !ok;
+    }
+    if (op.selectedOptions[0] && op.selectedOptions[0].disabled) op.value = "0";
+  }
+  mode.addEventListener("change", filter);
+  filter();
+})();
+</script>
+{% endblock %}

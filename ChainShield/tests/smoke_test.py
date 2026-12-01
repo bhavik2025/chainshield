@@ -396,6 +396,23 @@ check("Ahmedabad and Pune are inland, Surat and Chennai are ports",
       [sea_route.is_port(h.lat, h.lng) for h in (Hub.query.filter_by(name=n).first()
        for n in ("Ahmedabad Hub", "Pune Hub", "Surat Hub", "Chennai Hub"))] == [False, False, True, True])
 
+# Operator must match the transport mode (Road = driver, Rail = loco pilot, Sea = captain, Air = pilot)
+ajay, suresh_u = User.query.filter_by(role="loco_pilot").first(), User.query.filter_by(role="driver").first()
+road = {**sea, "origin": "Ahmedabad", "destination": "Delhi", "transport_mode": "Road"}
+c.post("/shipments/new", data={**road, "tracking_no": "FIX-OP1", "assigned_operator_id": str(ajay.id)})
+check("a loco pilot can't be assigned to a Road shipment", Shipment.query.filter_by(tracking_no="FIX-OP1").first() is None)
+c.post("/shipments/new", data={**road, "tracking_no": "FIX-OP2", "assigned_operator_id": str(suresh_u.id)})
+op2 = Shipment.query.filter_by(tracking_no="FIX-OP2").first()
+check("a driver can be assigned to a Road shipment", op2 is not None and op2.assigned_operator_id == suresh_u.id)
+c.post(f"/shipments/{op2.id}/edit", data={**road, "tracking_no": "FIX-OP2", "transport_mode": "Rail",
+                                          "assigned_operator_id": str(suresh_u.id)})
+check("switching to Rail while keeping a driver is refused", db.session.get(Shipment, op2.id).transport_mode == "Road")
+c.post(f"/shipments/{op2.id}/edit", data={**road, "tracking_no": "FIX-OP2", "transport_mode": "Rail",
+                                          "assigned_operator_id": str(ajay.id)})
+check("switching to Rail with a loco pilot works", db.session.get(Shipment, op2.id).assigned_operator_id == ajay.id)
+resp = c.get("/shipments/new")
+check("the form tells the page each operator's role", b'"loco_pilot"' in resp.data and b"ROLE_FOR_MODE" in resp.data)
+
 ship = Shipment.query.filter_by(tracking_no="FIX-SEA2").first()
 logs_before = ActivityLog.query.count()
 c.post(f"/shipments/{ship.id}/status", data={"status": "Exploded"})
